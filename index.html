@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="GameGo - discover and shop games across every genre and generation.">
+    <link rel="icon" type="image/svg+xml" href="images/gamego-logo.svg">
     <link rel="stylesheet" href="styles/styles.css">
     <link rel="stylesheet" href="styles/home.css">
     <script src="scripts/menu.js" type="module"></script>
@@ -41,6 +42,16 @@
 
     <main>
         <h1>GameGo Main Menu</h1>
+
+        <section id="gallery" class="gallery-section" aria-label="Featured games gallery">
+            <h2>Featured Games</h2>
+            <div class="gallery-slideshow carousel">
+                <div class="gallery-track" id="gallery-track"></div>
+                <button type="button" class="carousel-btn carousel-prev" id="gallery-prev" aria-label="Previous slide">&#10094;</button>
+                <button type="button" class="carousel-btn carousel-next" id="gallery-next" aria-label="Next slide">&#10095;</button>
+                <div class="gallery-dots" id="gallery-dots"></div>
+            </div>
+        </section>
 
         <section id="our-vision">
             <h2 class="vision-title">Our Vision</h2>
@@ -226,12 +237,6 @@
                     <div data-field="description"></div>
                 </section>
 
-                <section class="modal-screenshots">
-                    <h3>Screenshots</h3>
-                    <!-- JS adds an <img> per screenshot here. Clicking one shows it in the carousel above. -->
-                    <div class="screenshot-gallery" data-field="screenshots"></div>
-                </section>
-
                 <div class="modal-actions">
                     <button type="button" class="btn add-to-cart-btn" data-action="add-to-cart">
                         <svg class="cart-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -262,6 +267,9 @@
             <p class="viewer-count" aria-live="polite"></p>
         </dialog>
     </main>
+
+    <!-- Pops up briefly whenever a game is added to the cart. -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <!-- floating cart button (only shows on mobile) -->
     <a href="cart.html" class="cart-link cart-float" aria-label="Go to cart">

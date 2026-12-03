@@ -1,3 +1,5 @@
+import { addToCart, updateCartBadges } from "./cart-store.js";
+
 const cardGrid = document.getElementById("card-grid");
 const catalogStatus = document.getElementById("catalog-status");
 const cardTemplate = document.getElementById("game-card-template");
@@ -5,6 +7,13 @@ const gameModal = document.getElementById("game-modal");
 const filterForm = document.getElementById("filter-form");
 const prevPageBtn = document.getElementById("prev-page");
 const nextPageBtn = document.getElementById("next-page");
+const toastEl = document.getElementById("toast");
+
+// Games currently on screen, keyed by id (as a string, matching dataset.gameId),
+// so the "Add to Cart" click handler can look up full game data from just the
+// card it was clicked on. The game open in the detail modal is tracked separately.
+const gamesById = new Map();
+let currentModalGame = null;
 
 const PLACEHOLDER_IMAGE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBTAA7";
 
@@ -54,10 +63,39 @@ function isExplicitContent(game) {
   return (game.tags || []).some((tag) => EXPLICIT_CONTENT_TAG_SLUGS.has(tag.slug));
 }
 
-// RAWG is a review/database site, not a store, so it has no price data.
-// Without a backend we can't cross-reference Steam for it either (Steam's
-// API blocks direct browser calls), so price always shows as "N/A" now.
+// The gallery banner is a lot more exposed than a catalog thumbnail — it's
+// large and autoplays without the user clicking into anything — so on top of
+// isExplicitContent() above it also excludes "nudity"/"sexual-content"/"sex"
+// tags. Those are deliberately NOT in the catalog's blocklist (they also flag
+// plenty of mainstream games, e.g. Cyberpunk 2077, The Witcher 3), but that
+// tradeoff isn't worth it for an image that's shown automatically.
+const GALLERY_EXTRA_TAG_SLUGS = new Set(["nudity", "sexual-content", "sex"]);
+
+function isUnsuitableForGallery(game) {
+  if (isExplicitContent(game)) return true;
+  return (game.tags || []).some((tag) => GALLERY_EXTRA_TAG_SLUGS.has(tag.slug));
+}
+
+// RAWG is a review/database site, not a store, so it has no price data, and
+// without a backend we can't cross-reference Steam for it either (Steam's
+// API blocks direct browser calls). Rather than show "N/A" on every single
+// card, we stand in a believable price: deterministic from the game's RAWG
+// id (so the same game always costs the same amount, which matters once it's
+// sitting in the cart) and nudged by its review score, so better-rated games
+// land in the pricier tiers.
+const PRICE_TIERS = [4.99, 9.99, 14.99, 19.99, 29.99, 39.99, 49.99, 59.99];
+
+function estimateGamePrice(game) {
+  // small deterministic hash so the same id always lands on the same tier
+  const hash = ((game.id * 9301 + 49297) % 233280) / 233280;
+  const score = game.metacritic ?? (game.rating ? game.rating * 20 : 50);
+  const blended = (score / 100) * 0.6 + hash * 0.4;
+  const tierIndex = Math.min(PRICE_TIERS.length - 1, Math.floor(blended * PRICE_TIERS.length));
+  return PRICE_TIERS[tierIndex];
+}
+
 function normalizeGame(game) {
+  const price = estimateGamePrice(game);
   return {
     id: game.id,
     title: game.name,
@@ -68,7 +106,8 @@ function normalizeGame(game) {
     released: game.released || null,
     metacritic: game.metacritic ?? null,
     esrb: game.esrb_rating?.name || "Not Rated",
-    price: null,
+    price,
+    priceDisplay: `$${price.toFixed(2)}`,
   };
 }
 
@@ -136,8 +175,11 @@ const cardObserver = new IntersectionObserver(function (entries) {
 function renderCards(games) {
   cardGrid.innerHTML = "";
   cardObserver.disconnect(); // stop watching the old page of cards
+  gamesById.clear();
 
   for (const game of games) {
+    gamesById.set(String(game.id), game);
+
     const card = cardTemplate.content.cloneNode(true);
     const article = card.querySelector(".game-card");
     article.dataset.gameId = game.id;
@@ -150,7 +192,7 @@ function renderCards(games) {
     article.querySelector('[data-field="genres"]').textContent = game.genres.join(", ") || "—";
     article.querySelector('[data-field="platforms"]').textContent = game.platforms.join(", ") || "—";
     article.querySelector('[data-field="rating"]').textContent = game.rating ? `${game.rating} / 5` : "N/A";
-    article.querySelector('[data-field="price"]').textContent = game.price || "N/A";
+    article.querySelector('[data-field="price"]').textContent = game.priceDisplay;
 
     article.querySelector(".card-open-btn").addEventListener("click", () => openGameModal(game.id));
 
@@ -162,7 +204,7 @@ function renderCards(games) {
 async function openGameModal(gameId) {
   gameModal.querySelector('[data-field="title"]').textContent = "Loading...";
   gameModal.querySelector('[data-field="description"]').textContent = "";
-  gameModal.querySelector('[data-field="screenshots"]').innerHTML = "";
+  currentModalGame = null; // nothing to add to the cart while this loads (or if it fails)
   carouselImages = []; // clear the last game's pictures while this one loads
   showCarouselImage(0);
   gameModal.showModal();
@@ -177,14 +219,15 @@ async function openGameModal(gameId) {
     if (isExplicitContent(game)) throw new Error("This game is not available.");
     const shotsData = shotsRes.ok ? await shotsRes.json() : { results: [] };
 
-    populateModal({
+    currentModalGame = {
       ...normalizeGame(game),
       developers: (game.developers || []).map((d) => d.name),
       publishers: (game.publishers || []).map((p) => p.name),
       description: game.description_raw || "",
       website: game.website || "",
       screenshots: (shotsData.results || []).map((s) => s.image),
-    });
+    };
+    populateModal(currentModalGame);
   } catch (error) {
     console.error(error);
     gameModal.querySelector('[data-field="title"]').textContent = "Couldn't load details";
@@ -206,7 +249,7 @@ function populateModal(game) {
   startSlideshow(); // start sliding through the pictures
 
   gameModal.querySelector('[data-field="title"]').textContent = game.title;
-  gameModal.querySelector('[data-field="price"]').textContent = game.price || "N/A";
+  gameModal.querySelector('[data-field="price"]').textContent = game.priceDisplay;
   gameModal.querySelector('[data-field="released"]').textContent = game.released || "Unknown";
   gameModal.querySelector('[data-field="rating"]').textContent = game.rating ? `${game.rating} / 5` : "N/A";
   gameModal.querySelector('[data-field="metacritic"]').textContent = game.metacritic ?? "N/A";
@@ -220,19 +263,6 @@ function populateModal(game) {
   const websiteLink = gameModal.querySelector('[data-field="website"]');
   websiteLink.href = game.website || "#";
   websiteLink.style.display = game.website ? "" : "none";
-
-  const gallery = gameModal.querySelector('[data-field="screenshots"]');
-  gallery.innerHTML = "";
-  for (const shot of game.screenshots || []) {
-    const img = document.createElement("img");
-    img.src = shot;
-    img.alt = `${game.title} screenshot`;
-    // clicking a thumbnail opens that picture in the big image viewer
-    img.addEventListener("click", function () {
-      openImageViewer(carouselImages.indexOf(shot));
-    });
-    gallery.appendChild(img);
-  }
 }
 
 // ---------- Modal image carousel ----------
@@ -448,15 +478,163 @@ function jingleCart() {
   });
 }
 
+// Shows "<title> added to cart!" at the bottom of the screen for a few seconds.
+let toastTimer = null;
+
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  void toastEl.offsetWidth; // restart the transition if a toast is already showing
+  toastEl.classList.add("visible");
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    toastEl.classList.remove("visible");
+    setTimeout(function () {
+      toastEl.hidden = true;
+    }, 300); // matches the CSS transition duration
+  }, 2500);
+}
+
 // The game cards are added later from the template, so we listen on the
-// whole page and check if the click was on an "Add to Cart" button.
+// whole page and check if the click was on an "Add to Cart" button. That
+// button lives either on a card (look the game up by its card's id) or in
+// the detail modal (use whichever game is currently open there).
 document.addEventListener("click", function (event) {
   const button = event.target.closest('[data-action="add-to-cart"]');
+  if (!button) return;
 
-  if (button) {
-    // TODO: save the game to the cart in localStorage here
-    jingleCart();
+  const card = button.closest(".game-card");
+  const game = card ? gamesById.get(card.dataset.gameId) : currentModalGame;
+  if (!game) return;
+
+  addToCart(game);
+  jingleCart();
+  showToast(`${game.title} added to cart!`);
+
+  // when the button clicked was the one inside the detail modal, close it
+  if (gameModal.contains(button)) {
+    gameModal.close();
   }
 });
 
+// ---------- Gallery slideshow: the GameGo logo, then 4 random games ----------
+const galleryTrack = document.getElementById("gallery-track");
+const galleryPrevBtn = document.getElementById("gallery-prev");
+const galleryNextBtn = document.getElementById("gallery-next");
+const galleryDots = document.getElementById("gallery-dots");
+
+const GALLERY_DELAY = 4500; // 4.5 seconds between slides
+let galleryIndex = 0;
+let gallerySlideCount = 0;
+let galleryTimer = null;
+
+function buildGallerySlide(imageSrc, caption, isLogo = false) {
+  const slide = document.createElement("div");
+  slide.className = isLogo ? "gallery-slide gallery-slide-logo" : "gallery-slide";
+
+  const img = document.createElement("img");
+  img.src = imageSrc;
+  img.alt = caption;
+  img.loading = "lazy";
+  slide.appendChild(img);
+
+  const captionEl = document.createElement("p");
+  captionEl.className = "gallery-caption";
+  captionEl.textContent = caption;
+  slide.appendChild(captionEl);
+
+  return slide;
+}
+
+function showGallerySlide(index) {
+  if (!gallerySlideCount) return;
+  galleryIndex = (index + gallerySlideCount) % gallerySlideCount;
+  galleryTrack.style.transform = `translateX(-${galleryIndex * 100}%)`;
+
+  galleryDots.querySelectorAll("button").forEach((dot, i) => {
+    dot.classList.toggle("active", i === galleryIndex);
+  });
+}
+
+function startGallerySlideshow() {
+  clearInterval(galleryTimer);
+  if (gallerySlideCount < 2) return;
+  galleryTimer = setInterval(() => showGallerySlide(galleryIndex + 1), GALLERY_DELAY);
+}
+
+function renderGalleryDots() {
+  galleryDots.innerHTML = "";
+  for (let i = 0; i < gallerySlideCount; i++) {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+    dot.addEventListener("click", () => {
+      showGallerySlide(i);
+      startGallerySlideshow();
+    });
+    galleryDots.appendChild(dot);
+  }
+}
+
+async function loadGallery() {
+  galleryTrack.appendChild(buildGallerySlide("images/gamego-logo.svg", "Welcome to GameGo", true));
+
+  try {
+    // Sort by Metacritic rather than user rating: a random page of
+    // high-user-rating games can surface small, unreviewed titles (exactly
+    // the kind that slip past the content filters below), where Metacritic
+    // coverage means an actual publisher/press trail. Keeping the page range
+    // small keeps the pool to genuinely well-known games.
+    const randomPage = Math.floor(Math.random() * 10) + 1;
+    const params = new URLSearchParams({
+      key: RAWG_API_KEY,
+      page: randomPage,
+      page_size: 20,
+      ordering: "-metacritic",
+    });
+    const response = await fetch(`${RAWG_BASE_URL}/games?${params}`);
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    const data = await response.json();
+
+    // Also require a Metacritic score: obscure, unvetted titles (the kind
+    // most likely to slip past the tag-based filters above) rarely have
+    // professional review coverage, so this is an extra safety net for a
+    // banner that auto-plays rather than waiting for a click.
+    const candidates = (data.results || []).filter(
+      (game) => !isUnsuitableForGallery(game) && game.background_image && game.metacritic != null
+    );
+
+    // shuffle in place (Fisher-Yates), then take 4
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    for (const game of candidates.slice(0, 4)) {
+      galleryTrack.appendChild(buildGallerySlide(game.background_image, game.name));
+    }
+  } catch (error) {
+    console.error(error);
+    // the logo slide above still shows even if the random games fail to load
+  }
+
+  gallerySlideCount = galleryTrack.children.length;
+  renderGalleryDots();
+  showGallerySlide(0);
+  startGallerySlideshow();
+}
+
+galleryPrevBtn.addEventListener("click", () => {
+  showGallerySlide(galleryIndex - 1);
+  startGallerySlideshow();
+});
+
+galleryNextBtn.addEventListener("click", () => {
+  showGallerySlide(galleryIndex + 1);
+  startGallerySlideshow();
+});
+
+updateCartBadges();
 loadGames();
+loadGallery();
