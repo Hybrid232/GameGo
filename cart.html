@@ -28,12 +28,16 @@
                 <li><a href="index.html#game-cards">Game Catalog</a></li>
                 <li class="nav-cart">
                     <a href="cart.html" class="cart-link" aria-current="page">
-                        <svg class="cart-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                            <path d="M3 4h2l2.5 11h11l2-8H6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            <circle cx="9" cy="19.5" r="1.5" fill="currentColor"/>
-                            <circle cx="17" cy="19.5" r="1.5" fill="currentColor"/>
-                        </svg>
-                        Cart <span class="cart-count" id="cart-count" aria-label="items in cart">0</span>
+                        <!-- the wrap lets the red count circle sit on the corner of the icon -->
+                        <span class="cart-icon-wrap">
+                            <svg class="cart-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                                <path d="M3 4h2l2.5 11h11l2-8H6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <circle cx="9" cy="19.5" r="1.5" fill="currentColor"/>
+                                <circle cx="17" cy="19.5" r="1.5" fill="currentColor"/>
+                            </svg>
+                            <span class="cart-count" id="cart-count" aria-label="games in cart" hidden>0</span>
+                        </span>
+                        Cart
                     </a>
                 </li>
             </ul>
