@@ -54,32 +54,16 @@
     border-bottom-color: var(--purple-light);
 }
 
-/* holds the cart icon so the count circle can sit on its corner */
-.cart-icon-wrap {
-    position: relative;
-    display: inline-block;
-}
-
-/* little red circle with a white number: how many games are in the cart */
 .cart-count {
-    position: absolute;
-    top: -8px;
-    right: -6px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    border-radius: 9px;
-    background-color: var(--crimson);
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 0 0.4em;
+    margin-left: var(--space-xs);
+    border-radius: 999px;
+    background-color: var(--purple);
     color: var(--white);
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 18px;
+    font-size: 0.8rem;
     text-align: center;
-}
-
-/* JS hides the circle when the cart is empty */
-.cart-count[hidden] {
-    display: none;
 }
 
 /* hamburger button and floating cart are hidden on desktop */

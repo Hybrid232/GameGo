@@ -119,13 +119,11 @@ export function cartItemCount(cart = getCart()) {
   return cart.reduce((total, item) => total + item.quantity, 0);
 }
 
-// Every ".cart-count" circle (header, floating cart button) shows the same total.
-// The circle hides when the cart is empty.
+// Every ".cart-count" badge (header, floating cart button) shows the same total.
 export function updateCartBadges(cart = getCart()) {
   const count = cartItemCount(cart);
   document.querySelectorAll(".cart-count").forEach((el) => {
     el.textContent = count;
-    el.hidden = count === 0;
   });
 }
 
