@@ -1,4 +1,5 @@
 import { addToCart, updateCartBadges } from "./cart-store.js";
+import logoUrl from "../images/gamego-logo.svg"; // let Vite bundle it so the path works on GitHub Pages
 
 const cardGrid = document.getElementById("card-grid");
 const catalogStatus = document.getElementById("catalog-status");
@@ -578,7 +579,7 @@ function renderGalleryDots() {
 }
 
 async function loadGallery() {
-  galleryTrack.appendChild(buildGallerySlide("images/gamego-logo.svg", "Welcome to GameGo", true));
+  galleryTrack.appendChild(buildGallerySlide(logoUrl, "Welcome to GameGo", true));
 
   try {
     // Sort by Metacritic rather than user rating: a random page of
