@@ -4,7 +4,8 @@ main {
     grid-template-columns: 2fr 1fr;
     grid-template-areas:
         "intro intro"
-        "items summary";
+        "items summary"
+        "payment summary";
     gap: var(--space-lg);
     align-items: start;
 }
@@ -92,6 +93,76 @@ main {
     text-align: center;
 }
 
+/* ---------- Payment form ---------- */
+.payment-section {
+    grid-area: payment;
+    padding: var(--space-lg);
+    background-color: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.payment-disclaimer {
+    margin-bottom: var(--space-md);
+    padding: var(--space-md);
+    border: 2px solid var(--crimson);
+    border-left-width: 8px;
+    border-radius: var(--radius);
+    background-color: #fbe9ee;
+    color: var(--text);
+}
+
+.payment-disclaimer p {
+    margin: 0;
+}
+
+.payment-disclaimer p + p {
+    margin-top: var(--space-xs);
+}
+
+.payment-disclaimer strong {
+    color: var(--crimson);
+}
+
+.payment-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.form-field.full,
+.form-actions.full {
+    grid-column: 1 / -1;
+}
+
+.form-field input:user-invalid {
+    border-color: var(--crimson);
+}
+
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.payment-status {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.payment-status.error {
+    color: var(--crimson);
+    font-weight: 600;
+}
+
 /* ---------- Order summary (dark panel) ---------- */
 .cart-summary {
     grid-area: summary;
@@ -148,6 +219,7 @@ main {
         grid-template-areas:
             "intro"
             "items"
+            "payment"
             "summary";
     }
 
@@ -157,8 +229,18 @@ main {
 }
 
 @media (max-width: 600px) {
-    .cart-section {
+    .cart-section,
+    .payment-section {
         padding: var(--space-md);
+    }
+
+    .payment-form {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column;
+        align-items: stretch;
     }
 
     .cart-item {

@@ -63,6 +63,58 @@
             </div>
         </section>
 
+        <section class="payment-section" aria-labelledby="payment-title">
+            <h2 id="payment-title">Payment Information</h2>
+
+            <div class="payment-disclaimer" role="note">
+                <p><strong>&#9888; This is not a real store.</strong></p>
+                <p>GameGo is a school project. No purchases are made and nothing is charged.
+                   <strong>Do not enter real payment information.</strong>
+                   Anything typed here is saved in plain text in your browser's localStorage.
+                   Use made-up test values instead (for example, card number 4242 4242 4242 4242).</p>
+            </div>
+
+            <!-- Fields are saved to localStorage as you type (see cart.js). -->
+            <form id="payment-form" class="payment-form" novalidate>
+                <div class="form-field full">
+                    <label for="card-name">Name on Card</label>
+                    <input type="text" id="card-name" name="cardName" autocomplete="off" placeholder="Jane Gamer" required>
+                </div>
+                <div class="form-field full">
+                    <label for="card-number">Card Number</label>
+                    <input type="text" id="card-number" name="cardNumber" inputmode="numeric" autocomplete="off"
+                           placeholder="4242 4242 4242 4242" maxlength="19" pattern="(\d{4} ?){3}\d{4}" required>
+                </div>
+                <div class="form-field">
+                    <label for="card-expiry">Expiration (MM/YY)</label>
+                    <input type="text" id="card-expiry" name="cardExpiry" inputmode="numeric" autocomplete="off"
+                           placeholder="12/29" maxlength="5" pattern="(0[1-9]|1[0-2])\/\d{2}" required>
+                </div>
+                <div class="form-field">
+                    <label for="card-cvv">CVV</label>
+                    <input type="text" id="card-cvv" name="cardCvv" inputmode="numeric" autocomplete="off"
+                           placeholder="123" maxlength="4" pattern="\d{3,4}" required>
+                </div>
+                <div class="form-field full">
+                    <label for="billing-address">Billing Address</label>
+                    <input type="text" id="billing-address" name="billingAddress" autocomplete="off" placeholder="123 Main St" required>
+                </div>
+                <div class="form-field">
+                    <label for="billing-city">City</label>
+                    <input type="text" id="billing-city" name="billingCity" autocomplete="off" placeholder="Rexburg" required>
+                </div>
+                <div class="form-field">
+                    <label for="billing-zip">ZIP Code</label>
+                    <input type="text" id="billing-zip" name="billingZip" inputmode="numeric" autocomplete="off"
+                           placeholder="83440" maxlength="5" pattern="\d{5}" required>
+                </div>
+                <div class="form-actions full">
+                    <p id="payment-status" class="payment-status" aria-live="polite"></p>
+                    <button type="button" id="clear-payment-btn" class="btn btn-secondary">Clear Payment Info</button>
+                </div>
+            </form>
+        </section>
+
         <section class="cart-summary" aria-labelledby="summary-title">
             <h2 id="summary-title">Order Summary</h2>
             <dl class="summary-list">
